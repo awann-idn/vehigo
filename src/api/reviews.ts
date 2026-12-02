@@ -15,8 +15,11 @@ export async function fetchReviews(targetType?: 'vehicle' | 'mitra', targetId?: 
     .select('id, author_id, rating, body, created_at')
     .order('created_at', { ascending: false });
 
-  if (targetType && targetId) {
-    query = query.eq('target_type', targetType).eq('target_id', targetId);
+  if (targetType) {
+    query = query.eq('target_type', targetType);
+  }
+  if (targetId) {
+    query = query.eq('target_id', targetId);
   }
 
   const { data, error } = await query;

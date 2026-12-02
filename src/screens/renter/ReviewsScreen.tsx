@@ -15,7 +15,9 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Reviews'>;
 
 export default function ReviewsScreen({ navigation }: Props) {
   const [tab, setTab] = React.useState('Review Produk');
-  const { data: reviews = [] } = useReviews();
+  const productReviews = useReviews('vehicle');
+  const mitraReviews = useReviews('mitra');
+  const reviews = (tab === 'Review Produk' ? productReviews.data : mitraReviews.data) ?? [];
   const average = reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 0;
 
   return (
