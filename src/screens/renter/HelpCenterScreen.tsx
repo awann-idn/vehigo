@@ -15,11 +15,14 @@ import { TextField } from '../../components/TextField';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
+import {
+  CS_EMAIL,
+  customerServiceWhatsAppUrl,
+  hasCustomerServiceWhatsApp,
+} from '../../lib/support';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'HelpCenter'>;
 
-const CS_WHATSAPP_NUMBER = '6281200000000';
-const CS_EMAIL = 'support@vehigo.id';
 
 interface FAQItem {
   id: string;
@@ -41,14 +44,14 @@ const FAQ_LIST: FAQItem[] = [
     category: 'booking',
     question: 'Apakah saya bisa membatalkan pesanan yang sudah dibayar?',
     answer:
-      'Pembatalan dapat dilakukan sebelum kendaraan diserahkan oleh Mitra. Kebijakan pengembalian dana mengacu pada ketentuan waktu pembatalan di Syarat & Ketentuan.',
+      'Pembatalan mandiri hanya tersedia sebelum pembayaran. Setelah pembayaran tercatat, hubungi mitra melalui chat pesanan; pengembalian dana mengikuti Syarat & Ketentuan.',
   },
   {
     id: '3',
     category: 'payment',
     question: 'Metode pembayaran apa saja yang didukung?',
     answer:
-      'Saat ini sistem mendukung simulasi pembayaran QRIS, Transfer Bank Virtual Account, dan dompet digital yang akan langsung mengonfirmasi status sewa Anda.',
+      'Pembayaran saat ini berupa simulasi transfer bank. Setelah dibayar, status pesanan menjadi Menunggu Konfirmasi sampai mitra memverifikasi pembayaran.',
   },
   {
     id: '4',
@@ -100,13 +103,20 @@ export default function HelpCenterScreen({ navigation }: Props) {
   }, [searchQuery]);
 
   const handleOpenWhatsApp = async () => {
-    const message = encodeURIComponent('Halo Tim Bantuan Vehigo, saya memerlukan bantuan terkait aplikasi.');
-    const waUrl = `https://wa.me/${CS_WHATSAPP_NUMBER}?text=${message}`;
+    if (!hasCustomerServiceWhatsApp()) {
+      Alert.alert(
+        'WhatsApp CS belum tersedia',
+        'Nomor CS belum dikonfigurasi. Gunakan chat pesanan atau kirim email dukungan.'
+      );
+      return;
+    }
 
     try {
-      await Linking.openURL(waUrl);
+      await Linking.openURL(
+        customerServiceWhatsAppUrl('Halo Tim Bantuan Vehigo, saya memerlukan bantuan terkait aplikasi.')
+      );
     } catch {
-      Alert.alert('Gagal Membuka WhatsApp', `Silakan hubungi WhatsApp kami langsung di +${CS_WHATSAPP_NUMBER}`);
+      Alert.alert('Gagal Membuka WhatsApp', 'Silakan coba lagi atau gunakan email dukungan.');
     }
   };
 

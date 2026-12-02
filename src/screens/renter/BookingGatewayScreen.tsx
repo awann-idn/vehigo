@@ -10,25 +10,37 @@ import { Card } from '../../components/Card';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
+import { formatRupiah } from '../../lib/formatters';
+import { useVehicle } from '../../hooks/useVehicles';
+import { customerServiceWhatsAppUrl, hasCustomerServiceWhatsApp } from '../../lib/support';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'BookingGateway'>;
 
-const CS_WHATSAPP_NUMBER = '6281200000000';
 
 export default function BookingGatewayScreen({ navigation, route }: Props) {
+  const { data: vehicle } = useVehicle(route.params.vehicleId);
+
   const handleChatAdmin = async () => {
-    const message = encodeURIComponent(
-      `Halo CS Vehigo, saya ingin konsultasi dan pemesanan kendaraan (ID: ${route.params.vehicleId}).`
-    );
-    const waUrl = `https://wa.me/${CS_WHATSAPP_NUMBER}?text=${message}`;
+    if (!hasCustomerServiceWhatsApp()) {
+      Alert.alert(
+        'Chat Admin belum tersedia',
+        'Nomor CS belum dikonfigurasi. Silakan lanjutkan pemesanan melalui aplikasi.'
+      );
+      return;
+    }
+    const unitInfo = vehicle
+      ? `${vehicle.name} (${vehicle.plate}) - ${formatRupiah(vehicle.pricePerDay)}/hari`
+      : `ID: ${route.params.vehicleId}`;
+    const dateInfo =
+      route.params.startDate && route.params.endDate
+        ? ` untuk tanggal ${route.params.startDate} s/d ${route.params.endDate}`
+        : '';
+    const message = `Halo CS Vehigo, saya ingin konsultasi & pesan unit ${unitInfo}${dateInfo}.`;
 
     try {
-      await Linking.openURL(waUrl);
+      await Linking.openURL(customerServiceWhatsAppUrl(message));
     } catch {
-      Alert.alert(
-        'WhatsApp Tidak Tersedia',
-        `Silakan hubungi WhatsApp kami langsung di +${CS_WHATSAPP_NUMBER}`
-      );
+      Alert.alert('WhatsApp Tidak Tersedia', 'Silakan coba lagi atau gunakan pemesanan via aplikasi.');
     }
   };
 
@@ -41,6 +53,9 @@ export default function BookingGatewayScreen({ navigation, route }: Props) {
       </Text>
 
       <Card style={styles.option}>
+        <View style={{ alignSelf: 'flex-end', backgroundColor: colors.primary, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, marginBottom: 6 }}>
+          <Text style={{ fontSize: 10, fontWeight: '800', color: colors.text.white }}>DIREKOMENDASIKAN</Text>
+        </View>
         <View style={styles.optionIcon}>
           <Smartphone size={24} color={colors.text.white} />
         </View>
