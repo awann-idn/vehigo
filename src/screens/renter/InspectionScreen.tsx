@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AlertTriangle, Camera, CheckCircle2, Wrench } from 'lucide-react-native';
 import { RootStackParamList } from '../../navigation/types';
@@ -12,32 +12,68 @@ import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { useAuth } from '../../features/auth/useAuth';
-import { pickAndCompressImage, uploadDocument } from '../../lib/storage';
-import { saveInspection } from '../../api/inspections';
+import { captureAndCompressImage, uploadDocument } from '../../lib/storage';
+import { analyzeInspection, InspectionFinding, saveInspection } from '../../api/inspections';
+import { queryClient } from '../../lib/queryClient';
+import { formatRupiah } from '../../lib/formatters';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Inspection'>;
 
-const angles = ['Sisi depan', 'Sisi belakang', 'Interior', 'Sisi kanan', 'Sisi kiri'];
+const angles = ['Sisi depan', 'Sisi belakang', 'Interior', 'Sisi kanan', 'Sisi kiri', 'Indikator BBM'];
 
 export default function InspectionScreen({ navigation, route }: Props) {
   const { user } = useAuth();
   const [step, setStep] = useState(1);
   const [approved, setApproved] = useState(false);
   const [photos, setPhotos] = useState<Record<string, string>>({});
+  const [aiFindings, setAiFindings] = useState<InspectionFinding[]>([]);
+  const [aiAvailable, setAiAvailable] = useState(false);
+  const [damageFee, setDamageFee] = useState(0);
   const [uploading, setUploading] = useState(false);
+
+  const photoFindings: InspectionFinding[] = angles.map((angle) => ({
+    label: angle,
+    value: photos[angle] ? 'Foto terlampir' : 'Belum difoto',
+    ok: !!photos[angle],
+  }));
+  const displayFindings = aiAvailable ? aiFindings : photoFindings;
 
   const capture = async (angle: string) => {
     try {
-      const uri = await pickAndCompressImage([4, 3]);
+      const uri = await captureAndCompressImage([4, 3]);
       if (uri) {
         setPhotos((prev) => ({ ...prev, [angle]: uri }));
       }
     } catch (error) {
-      Alert.alert('Gagal memilih foto', error instanceof Error ? error.message : 'Coba lagi.');
+      Alert.alert('Gagal membuka kamera', error instanceof Error ? error.message : 'Coba lagi.');
     }
   };
 
   const next = async () => {
+    if (step === 1) {
+      if (Object.keys(photos).length === 0) {
+        Alert.alert('Foto belum diambil', 'Ambil minimal 1 foto kondisi kendaraan langsung dari kamera terlebih dahulu.');
+        return;
+      }
+      setUploading(true);
+      try {
+        const result = await analyzeInspection({
+          orderId: route.params.id,
+          photos: Object.values(photos),
+          angles: Object.keys(photos),
+        });
+        setAiFindings(result.findings);
+        setDamageFee(result.damageFee);
+        setAiAvailable(result.aiAvailable);
+        setStep(2);
+      } catch (error) {
+        Alert.alert('Gagal memeriksa foto', error instanceof Error ? error.message : 'Coba lagi.');
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
+
     if (step < 3) {
       setStep(step + 1);
       return;
@@ -52,15 +88,12 @@ export default function InspectionScreen({ navigation, route }: Props) {
         await saveInspection({
           orderId: route.params.id,
           photos: uploads.map((upload) => upload.path),
-          findings: angles.map((angle) => ({
-            label: angle,
-            value: photos[angle] ? 'Foto terlampir' : 'Tidak ada foto',
-            ok: !!photos[angle],
-          })),
-          damageFee: 0,
+          findings: aiAvailable && aiFindings.length > 0 ? aiFindings : photoFindings,
+          damageFee,
           approved,
         });
-
+        await queryClient.invalidateQueries({ queryKey: ['orders'] });
+        await queryClient.invalidateQueries({ queryKey: ['order', route.params.id] });
       } else {
         throw new Error('Anda harus login untuk menyimpan inspeksi');
       }
@@ -70,10 +103,10 @@ export default function InspectionScreen({ navigation, route }: Props) {
     } finally {
       setUploading(false);
     }
+    navigation.replace('RenterOrderDetail', { id: route.params.id });
     Alert.alert(
       'Pengecekan terkirim',
-      'Mitra akan meninjau hasil pengecekan sebelum menyelesaikan pesanan. Anda dapat memberi rating setelah pesanan selesai.',
-      [{ text: 'Lihat Pesanan', onPress: () => navigation.replace('RenterOrderDetail', { id: route.params.id }) }]
+      'Mitra akan memeriksa kondisi kendaraan dan menentukan status pesanan sebelum selesai.'
     );
   };
 
@@ -89,46 +122,65 @@ export default function InspectionScreen({ navigation, route }: Props) {
             Lampirkan foto kondisi kendaraan. Mitra akan memeriksa kesesuaian unit sebelum
             menyelesaikan pesanan.
           </Text>
-          <Text style={styles.progress}>{Object.keys(photos).length}/5 foto terisi</Text>
+          <Text style={styles.progress}>{Object.keys(photos).length}/6 foto terisi (5 kendaraan + 1 indikator BBM)</Text>
           <View style={styles.photos}>
-            {angles.map((angle) => (
-              <Pressable key={angle} style={styles.photo} onPress={() => capture(angle)}>
-                <Camera size={20} color={colors.primary} />
-                <Text style={styles.photoText}>{angle}</Text>
-              </Pressable>
-            ))}
+            {angles.map((angle) => {
+              const uri = photos[angle];
+              return (
+                <Pressable key={angle} style={styles.photo} onPress={() => capture(angle)}>
+                  {uri ? (
+                    <Image source={{ uri }} style={{ width: '100%', height: 96, borderRadius: 10 }} resizeMode="cover" />
+                  ) : (
+                    <Camera size={20} color={colors.primary} />
+                  )}
+                  <Text style={styles.photoText}>{uri ? `${angle} (Foto ulang)` : angle}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       ) : null}
 
       {step === 2 ? (
         <View style={styles.body}>
-          <Text style={styles.heading}>Ringkasan Unggahan</Text>
+          <Text style={styles.heading}>{aiAvailable ? 'Hasil Pemeriksaan AI' : 'Kelengkapan Foto Pemeriksaan'}</Text>
           <Text style={styles.subtitle}>
-            Foto berikut akan menjadi bukti kondisi kendaraan saat dikembalikan.
+            {aiAvailable
+              ? 'Berikut hasil analisa AI terhadap foto kondisi kendaraan & indikator BBM Anda.'
+              : 'Analisis AI belum tersedia. Checklist ini hanya memastikan foto sudah lengkap.'}
           </Text>
+          {!aiAvailable ? (
+            <Card style={styles.findings}>
+              <Text style={styles.findingValue}>
+                Estimasi denda akan ditentukan mitra setelah memeriksa unit secara langsung.
+              </Text>
+            </Card>
+          ) : null}
           <Card style={styles.findings}>
-            {angles.map((angle) => {
-              const ok = !!photos[angle];
-              return (
-                <View key={angle} style={styles.findingRow}>
-                  {ok ? (
-                    <CheckCircle2 size={18} color={colors.success} />
-                  ) : (
-                    <Wrench size={18} color={colors.warning} />
-                  )}
-                  <Text style={styles.findingLabel}>{angle}</Text>
-                  <Text style={[styles.findingValue, !ok && styles.findingWarning]}>
-                    {ok ? 'Foto terlampir' : 'Tidak ada foto'}
-                  </Text>
-                </View>
-              );
-            })}
+            {displayFindings.map((item) => (
+              <View key={item.label} style={styles.findingRow}>
+                {item.ok ? (
+                  <CheckCircle2 size={18} color={colors.success} />
+                ) : (
+                  <Wrench size={18} color={colors.warning} />
+                )}
+                <Text style={styles.findingLabel}>{item.label}</Text>
+                <Text style={[styles.findingValue, !item.ok && styles.findingWarning]}>
+                  {item.value}
+                </Text>
+              </View>
+            ))}
             <View style={styles.divider} />
             <View style={styles.findingRow}>
-              <AlertTriangle size={18} color={colors.warning} />
-              <Text style={styles.findingLabel}>Biaya tambahan</Text>
-              <Text style={styles.findingValue}>Ditentukan mitra</Text>
+              <AlertTriangle size={18} color={damageFee > 0 ? colors.danger : colors.success} />
+              <Text style={styles.findingLabel}>{aiAvailable ? 'Estimasi Denda AI' : 'Denda'}</Text>
+              <Text style={[styles.findingValue, damageFee > 0 && styles.findingWarning]}>
+                {aiAvailable
+                  ? damageFee > 0
+                    ? formatRupiah(damageFee)
+                    : 'Rp 0 (Aman)'
+                  : 'Ditentukan mitra'}
+              </Text>
             </View>
           </Card>
         </View>
@@ -141,8 +193,14 @@ export default function InspectionScreen({ navigation, route }: Props) {
             Konfirmasi bahwa foto kondisi kendaraan sudah sesuai sebelum dikirim ke mitra.
           </Text>
           <Card style={styles.total}>
-            <Text style={styles.totalLabel}>TOTAL PEMBAYARAN</Text>
-            <Text style={styles.totalValue}>Belum ada biaya tambahan</Text>
+            <Text style={styles.totalLabel}>TOTAL DENDA / BIAYA TAMBAHAN</Text>
+            <Text style={styles.totalValue}>
+              {aiAvailable
+                ? damageFee > 0
+                  ? formatRupiah(damageFee)
+                  : 'Rp 0 (Tidak ada denda)'
+                : 'Ditentukan mitra'}
+            </Text>
           </Card>
           <Pressable style={styles.agree} onPress={() => setApproved((v) => !v)}>
             <View style={[styles.checkbox, approved && styles.checkboxActive]}>
@@ -157,7 +215,13 @@ export default function InspectionScreen({ navigation, route }: Props) {
 
       <View style={styles.footer}>
         <PrimaryButton
-          label={step === 3 ? 'Setuju & Selesai' : 'Lanjutkan'}
+          label={
+            step === 1
+              ? 'Cek Kondisi'
+              : step === 3
+                ? 'Setuju & Selesai'
+                : 'Lanjutkan'
+          }
           disabled={step === 3 && !approved}
           loading={uploading}
           onPress={next}
