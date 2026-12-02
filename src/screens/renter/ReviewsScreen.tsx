@@ -13,10 +13,10 @@ import { useReviews } from '../../hooks/useReviews';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Reviews'>;
 
-export default function ReviewsScreen({ navigation }: Props) {
+export default function ReviewsScreen({ navigation, route }: Props) {
   const [tab, setTab] = React.useState('Review Produk');
-  const productReviews = useReviews('vehicle');
-  const mitraReviews = useReviews('mitra');
+  const productReviews = useReviews('vehicle', route.params?.vehicleId);
+  const mitraReviews = useReviews('mitra', route.params?.mitraId);
   const reviews = (tab === 'Review Produk' ? productReviews.data : mitraReviews.data) ?? [];
   const average = reviews.length ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length : 0;
 

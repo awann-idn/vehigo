@@ -144,8 +144,8 @@ export default function VehicleDetailScreen({ navigation, route }: Props) {
       </View>
 
       <Text style={styles.description}>
-        Nikmati kenyamanan berkendara dengan {vehicle.name} terbaru. Kendaraan dalam kondisi
-        prima, lengkap dengan fitur 360° untuk memastikan kondisi unit sebelum penyewaan.
+        {vehicle.description?.trim() ||
+          `Deskripsi unit ${vehicle.name} belum diisi oleh mitra.`}
       </Text>
 
       <Card style={styles.specs}>
@@ -173,7 +173,7 @@ export default function VehicleDetailScreen({ navigation, route }: Props) {
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Ulasan Terbaru</Text>
-        <Pressable onPress={() => navigation.navigate('Reviews')}>
+        <Pressable onPress={() => navigation.navigate('Reviews', { vehicleId: vehicle.id, mitraId: vehicle.mitraId })}>
           <Text style={styles.sectionLink}>Lihat semua</Text>
         </Pressable>
       </View>

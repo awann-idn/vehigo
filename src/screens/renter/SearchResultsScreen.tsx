@@ -118,12 +118,6 @@ export default function SearchResultsScreen({ navigation, route }: Props) {
                 {vehicle.transmission} • {vehicle.seats} kursi
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 2 }}>
-                <Text style={{ fontSize: 9, fontWeight: '700', backgroundColor: colors.secondaryButton, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, color: colors.primary }}>
-                  LEPAS KUNCI
-                </Text>
-                <Text style={{ fontSize: 9, fontWeight: '700', backgroundColor: colors.secondaryButton, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, color: colors.primary }}>
-                  TANPA DEPOSIT
-                </Text>
                 {vehicle.has360Photos ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2, backgroundColor: colors.primary, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
                     <RotateCw size={9} color={colors.text.white} />

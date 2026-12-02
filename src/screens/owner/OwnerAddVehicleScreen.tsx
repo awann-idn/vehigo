@@ -59,8 +59,18 @@ function VehicleForm({ userId, vehicleId, initial, onSaved }: VehicleFormProps) 
   };
 
   const handleSave = async () => {
+    const parsedYear = parseInt(year, 10);
+    const parsedPrice = parseInt(pricePerDay, 10);
     if (!name.trim() || !plate.trim()) {
       Alert.alert('Perhatian', 'Nama kendaraan dan nomor polisi wajib diisi.');
+      return;
+    }
+    if (!Number.isFinite(parsedYear) || parsedYear < 1900 || parsedYear > new Date().getFullYear() + 1) {
+      Alert.alert('Perhatian', 'Tahun kendaraan tidak valid.');
+      return;
+    }
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      Alert.alert('Perhatian', 'Harga sewa per hari wajib diisi dan lebih dari 0.');
       return;
     }
 
@@ -69,8 +79,8 @@ function VehicleForm({ userId, vehicleId, initial, onSaved }: VehicleFormProps) 
       const payload = {
         name: name.trim(),
         plate: plate.trim().toUpperCase(),
-        year: parseInt(year, 10) || 2023,
-        price_per_day: parseInt(pricePerDay, 10) || 350000,
+        year: parsedYear,
+        price_per_day: parsedPrice,
         transmission,
       };
       const savedVehicle = vehicleId
@@ -85,9 +95,8 @@ function VehicleForm({ userId, vehicleId, initial, onSaved }: VehicleFormProps) 
         }
       }
 
-      Alert.alert('Sukses', isEdit ? 'Kendaraan berhasil diperbarui!' : 'Kendaraan berhasil ditambahkan!', [
-        { text: 'OK', onPress: onSaved },
-      ]);
+      onSaved();
+      Alert.alert('Sukses', isEdit ? 'Kendaraan berhasil diperbarui!' : 'Kendaraan berhasil ditambahkan!');
     } catch (err: any) {
       Alert.alert('Gagal', err.message || 'Terjadi kesalahan saat menyimpan kendaraan.');
     } finally {
@@ -118,14 +127,14 @@ function VehicleForm({ userId, vehicleId, initial, onSaved }: VehicleFormProps) 
         />
         <TextField
           label="Tahun"
-          placeholder="2023"
+          placeholder="Contoh: 2023"
           keyboardType="number-pad"
           value={year}
           onChangeText={setYear}
         />
         <TextField
           label="Harga Sewa / Hari"
-          placeholder="350000"
+          placeholder="Contoh: 350000"
           keyboardType="number-pad"
           value={pricePerDay}
           onChangeText={setPricePerDay}
@@ -189,8 +198,8 @@ export default function OwnerAddVehicleScreen({ navigation, route }: Props) {
               : {
                   name: '',
                   plate: '',
-                  year: '2023',
-                  pricePerDay: '350000',
+                  year: '',
+                  pricePerDay: '',
                   transmission: 'Matic',
                 }
           }

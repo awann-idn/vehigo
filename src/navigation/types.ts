@@ -26,7 +26,7 @@ export type RootStackParamList = {
   VehicleDetail: { id: string };
   SearchResults: { startDate?: string; endDate?: string; category?: 'Mobil' | 'Motor' } | undefined;
   MitraProfile: { id: string };
-  Reviews: undefined;
+  Reviews: { vehicleId?: string; mitraId?: string } | undefined;
   BookingGateway: { vehicleId: string; startDate?: string; endDate?: string };
   BookingIdentity: { vehicleId: string; startDate?: string; endDate?: string };
   BookingCheckout: { vehicleId: string; startDate?: string; endDate?: string };

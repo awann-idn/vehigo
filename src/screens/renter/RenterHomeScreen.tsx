@@ -1,10 +1,10 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Bell, CalendarDays, Car, MapPin, Search, ShieldCheck, Star } from 'lucide-react-native';
+import { Bell, CalendarDays, MapPin, RotateCw, Search, ShieldCheck, Star } from 'lucide-react-native';
+import { SkeletonCard } from '../../components/SkeletonCard';
 import { RootStackParamList } from '../../navigation/types';
 import { Screen } from '../../components/Screen';
-import { Card } from '../../components/Card';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -29,7 +29,7 @@ export default function RenterHomeScreen({ navigation }: Props) {
           <Text style={styles.greeting}>Mau jalan ke mana?</Text>
           <View style={styles.locationRow}>
             <MapPin size={14} color={colors.primary} />
-            <Text style={styles.location}>Palembang, ID</Text>
+            <Text style={styles.location}>Sekitar Anda</Text>
           </View>
         </View>
         <Pressable style={styles.bell} onPress={() => navigation.navigate('Notifikasi' as never)}>
@@ -43,7 +43,7 @@ export default function RenterHomeScreen({ navigation }: Props) {
         <Text style={styles.searchText}>Cari mobil atau motor...</Text>
       </Pressable>
 
-        <Pressable style={styles.dateCard} onPress={() => navigation.navigate('SearchResults')}>
+      <Pressable style={styles.dateCard} onPress={() => navigation.navigate('DatePicker', {})}>
         <View style={styles.dateCol}>
           <Text style={styles.dateLabel}>MULAI</Text>
           <Text style={styles.dateValue}>Pilih tanggal</Text>
@@ -57,7 +57,9 @@ export default function RenterHomeScreen({ navigation }: Props) {
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Top Mitra</Text>
-        <Text style={styles.sectionLink}>Lihat semua</Text>
+        <Pressable onPress={() => navigation.navigate('SearchResults')}>
+          <Text style={styles.sectionLink}>Lihat semua</Text>
+        </Pressable>
       </View>
       <View style={styles.mitraRow}>
         {mitras.slice(0, 3).map((mitra) => (
@@ -66,8 +68,12 @@ export default function RenterHomeScreen({ navigation }: Props) {
             style={styles.mitraCard}
             onPress={() => navigation.navigate('MitraProfile', { id: mitra.id })}
           >
-            <View style={styles.mitraAvatar}>
-              <Car size={22} color={colors.primary} />
+            <View style={[styles.mitraAvatar, { overflow: 'hidden' }]}>
+              <Image
+                source={require('../../../assets/figma/mitra_showroom.jpg')}
+                style={{ width: '100%', height: '100%' }}
+                resizeMode="cover"
+              />
             </View>
             <Text style={styles.mitraName} numberOfLines={1}>
               {mitra.name}
@@ -75,20 +81,30 @@ export default function RenterHomeScreen({ navigation }: Props) {
             <View style={styles.mitraMeta}>
               <Star size={12} color={colors.secondary} />
               <Text style={styles.mitraMetaText}>
-                {mitra.rating} • {mitra.distance}
+                {mitra.rating} - {mitra.units} unit
               </Text>
             </View>
           </Pressable>
         ))}
       </View>
 
-      <Card style={styles.promo}>
-        <ShieldCheck size={26} color={colors.text.white} />
-        <View style={styles.promoText}>
-          <Text style={styles.promoTitle}>Semua transaksi terlindungi</Text>
-          <Text style={styles.promoBody}>Asuransi & verifikasi mitra di setiap pesanan.</Text>
+      <Pressable onPress={() => navigation.navigate('SearchResults')}>
+      <ImageBackground
+        source={require('../../../assets/figma/promo_ampera_banner.jpg')}
+        style={{ borderRadius: 20, overflow: 'hidden', marginTop: spacing.base }}
+        imageStyle={{ borderRadius: 20 }}
+      >
+        <View style={{ backgroundColor: 'rgba(26, 33, 56, 0.58)', padding: spacing.lg, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <ShieldCheck size={16} color={colors.secondaryButton} />
+            <Text style={{ ...typography.caption, color: colors.secondaryButton, fontWeight: '800' }}>
+              KONDISI TERDOKUMENTASI 360</Text>
+          </View>
+          <Text style={styles.promoTitle}>Jelajahi Ampera dengan Gaya Baru</Text>
+          <Text style={styles.promoBody}>Foto kondisi sebelum dan sesudah sewa, tanpa kejutan.</Text>
         </View>
-      </Card>
+      </ImageBackground>
+      </Pressable>
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Rekomendasi Kendaraan</Text>
@@ -96,7 +112,10 @@ export default function RenterHomeScreen({ navigation }: Props) {
       </View>
 
       {isLoading ? (
-        <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: spacing.md }} />
+        <View style={{ marginTop: spacing.md }}>
+          <SkeletonCard />
+          <SkeletonCard />
+        </View>
       ) : isError ? (
         <Text style={styles.errorText}>Kendaraan belum dapat dimuat. Coba lagi nanti.</Text>
       ) : (
@@ -106,19 +125,35 @@ export default function RenterHomeScreen({ navigation }: Props) {
             style={styles.vehicleCard}
             onPress={() => navigation.navigate('VehicleDetail', { id: vehicle.id })}
           >
-            <View style={[styles.vehicleThumb, { backgroundColor: vehicle.tint }]}>
-              <Car size={30} color={colors.primary} />
+            <View style={[styles.vehicleThumb, { backgroundColor: vehicle.tint, overflow: 'hidden' }]}>
+              <Image
+                source={
+                  vehicle.photoUrl
+                    ? { uri: vehicle.photoUrl }
+                    : require('../../../assets/figma/car_default_mpv.jpg')
+                }
+                style={{ width: '100%', height: '100%' }}
+                resizeMode="cover"
+              />
             </View>
             <View style={styles.vehicleText}>
-              <Text style={styles.vehicleName}>{vehicle.name}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={styles.vehicleName} numberOfLines={1}>{vehicle.name}</Text>
+                {vehicle.has360Photos ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.secondaryButton, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                    <RotateCw size={10} color={colors.primary} />
+                    <Text style={{ fontSize: 9, fontWeight: '800', color: colors.primary }}>360°</Text>
+                  </View>
+                ) : null}
+              </View>
               <Text style={styles.vehicleMeta}>
-                {vehicle.transmission} • {vehicle.seats} kursi
+                {vehicle.transmission} • {vehicle.seats} kursi • Tanpa Deposit
               </Text>
               <Text style={styles.vehiclePrice}>{formatRupiah(vehicle.pricePerDay)}/hari</Text>
             </View>
             <View style={styles.ratingPill}>
               <Star size={11} color={colors.secondary} />
-              <Text style={styles.ratingText}>{vehicle.rating}</Text>
+              <Text style={styles.ratingText}>{vehicle.rating ? vehicle.rating.toFixed(1) : '-'}</Text>
             </View>
           </Pressable>
         ))

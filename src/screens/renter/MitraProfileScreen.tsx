@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Car, Star } from 'lucide-react-native';
 import { RootStackParamList } from '../../navigation/types';
@@ -40,7 +40,7 @@ export default function MitraProfileScreen({ navigation, route }: Props) {
         <View style={styles.metaRow}>
           <Star size={13} color={colors.secondary} />
           <Text style={styles.meta}>
-            {mitra.rating} • {mitra.reviews} Reviews • {mitra.distance}
+            {mitra.rating} - {mitra.reviews} ulasan
           </Text>
         </View>
       </Card>
@@ -53,7 +53,11 @@ export default function MitraProfileScreen({ navigation, route }: Props) {
 
       <Text style={styles.sectionTitle}>Unit Tersedia</Text>
       {vehicles.slice(0, 3).map((vehicle) => (
-        <View key={vehicle.id} style={styles.unit}>
+        <Pressable
+          key={vehicle.id}
+          style={styles.unit}
+          onPress={() => navigation.navigate('VehicleDetail', { id: vehicle.id })}
+        >
           <View style={[styles.unitThumb, { backgroundColor: vehicle.tint }]}>
             <Car size={24} color={colors.primary} />
           </View>
@@ -61,7 +65,7 @@ export default function MitraProfileScreen({ navigation, route }: Props) {
             <Text style={styles.unitName}>{vehicle.name}</Text>
             <Text style={styles.meta}>{vehicle.transmission} • {vehicle.seats} kursi</Text>
           </View>
-        </View>
+        </Pressable>
       ))}
       {vehicles.length === 0 && <Text style={styles.meta}>Belum ada unit tersedia.</Text>}
 
@@ -75,11 +79,6 @@ export default function MitraProfileScreen({ navigation, route }: Props) {
       ))}
       {reviews.length === 0 && <Text style={styles.meta}>Belum ada ulasan.</Text>}
 
-      <View style={styles.note}>
-        <Text style={styles.noteText}>
-          Semua unit mitra ini telah diverifikasi oleh tim Vehigo.
-        </Text>
-      </View>
     </Screen>
   );
 }
