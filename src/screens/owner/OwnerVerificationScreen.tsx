@@ -1,9 +1,9 @@
 import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Camera, CheckCircle2, FileCheck2, ScanFace, ShieldCheck } from 'lucide-react-native';
+import { Building2, CheckCircle2, FileCheck2, ShieldCheck } from 'lucide-react-native';
 import { RootStackParamList } from '../../navigation/types';
 import { AppHeader } from '../../components/AppHeader';
 import { PrimaryButton } from '../../components/PrimaryButton';
@@ -13,13 +13,14 @@ import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { useAuth } from '../../features/auth/useAuth';
 import { fetchMyDocuments } from '../../api/documents';
+import { fetchMyMitraProfile, submitMitraVerification } from '../../api/mitras';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OwnerVerification'>;
 
 const steps = [
   { icon: FileCheck2, title: 'Verifikasi KTP', body: 'Pastikan data sesuai identitas resmi.' },
-  { icon: ScanFace, title: 'Verifikasi Wajah', body: 'Ambil selfie untuk mencocokkan dengan KTP.' },
-  { icon: ShieldCheck, title: 'Verifikasi Nomor', body: 'Kode dikirim via WhatsApp.' },
+  { icon: FileCheck2, title: 'Legalitas Usaha', body: 'Unggah NIB atau dokumen legalitas usaha.' },
+  { icon: Building2, title: 'Profil Usaha', body: 'Nama usaha dan alamat harus lengkap.' },
 ];
 
 const statusLabel: Record<string, string> = {
@@ -30,13 +31,45 @@ const statusLabel: Record<string, string> = {
 
 export default function OwnerVerificationScreen({ navigation }: Props) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const { data: documents = [] } = useQuery({
     queryKey: ['myDocuments', user?.id],
     queryFn: () => fetchMyDocuments(user?.id as string),
     enabled: !!user?.id,
   });
+  const { data: mitraProfile } = useQuery({
+    queryKey: ['myMitraProfile', user?.id],
+    queryFn: () => fetchMyMitraProfile(user?.id as string),
+    enabled: !!user?.id,
+  });
   const ktp = documents.find((doc) => doc.kind === 'ktp');
   const nib = documents.find((doc) => doc.kind === 'nib');
+  const profileComplete = Boolean(mitraProfile?.businessName && mitraProfile?.address);
+  const verification = mitraProfile?.verification ?? 'pending';
+  const submitVerification = useMutation({
+    mutationFn: () => submitMitraVerification(user?.id as string),
+    onError: (error) => {
+      Alert.alert('Gagal mengirim verifikasi', error instanceof Error ? error.message : 'Coba lagi.');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['myMitraProfile', user?.id] });
+      queryClient.invalidateQueries({ queryKey: ['myMitra'] });
+      navigation.replace('OwnerApp');
+      Alert.alert('Verifikasi terkirim', 'Dokumen Anda sedang ditinjau admin Vehigo.');
+    },
+  });
+
+  const handleSubmit = () => {
+    if (!ktp) {
+      Alert.alert('Dokumen belum lengkap', 'Unggah KTP pada langkah registrasi sebelum mengirim verifikasi.');
+      return;
+    }
+    if (!profileComplete) {
+      Alert.alert('Profil usaha belum lengkap', 'Isi nama usaha dan alamat pada Profil Usaha terlebih dahulu.');
+      return;
+    }
+    submitVerification.mutate();
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -54,8 +87,8 @@ export default function OwnerVerificationScreen({ navigation }: Props) {
 
       <View style={styles.list}>
         {steps.map(({ icon: Icon, title, body }) => {
-          const doc = title.includes('KTP') ? ktp : null;
-          const done = doc?.status === 'verified';
+          const doc = title.includes('KTP') ? ktp : title.includes('Legalitas') ? nib : null;
+          const done = title.includes('Profil Usaha') ? profileComplete : doc?.status === 'verified';
           return (
             <Card key={title} style={styles.item}>
               <View style={styles.itemIcon}>
@@ -71,31 +104,30 @@ export default function OwnerVerificationScreen({ navigation }: Props) {
             </Card>
           );
         })}
-        {nib ? (
-          <Text style={styles.uploadText}>Dokumen legalitas: {statusLabel[nib.status]}</Text>
-        ) : null}
       </View>
 
       <View style={styles.uploadHint}>
-        <Camera size={18} color={colors.text.muted} />
+        <FileCheck2 size={18} color={colors.text.muted} />
         <Text style={styles.uploadText}>
-          Kamera akan terbuka untuk mengambil foto selfie dan KTP.
+          Verifikasi memakai dokumen yang sudah Anda unggah saat registrasi. Admin akan meninjau
+          berkas dan profil usaha Anda.
         </Text>
       </View>
 
       <View style={styles.footer}>
         <PrimaryButton
-          label="Kirim Verifikasi"
-          onPress={() => {
-            if (!ktp) {
-              Alert.alert('Dokumen belum lengkap', 'Unggah KTP pada langkah registrasi sebelum mengirim verifikasi.');
-              return;
-            }
-            Alert.alert('Verifikasi terkirim', 'Dokumen Anda sedang ditinjau admin Vehigo.');
-            navigation.replace('OwnerApp');
-          }}
+          label={
+            verification === 'verified'
+              ? 'Terverifikasi'
+              : verification === 'rejected'
+                ? 'Kirim Ulang Verifikasi'
+                : 'Kirim Verifikasi'
+          }
+          disabled={verification === 'verified' || submitVerification.isPending}
+          loading={submitVerification.isPending}
+          onPress={handleSubmit}
         />
-        <Pressable style={styles.help}>
+        <Pressable style={styles.help} onPress={() => navigation.navigate('HelpCenter')}>
           <Text style={styles.helpText}>Mengalami kesulitan? Hubungi Kami</Text>
         </Pressable>
       </View>

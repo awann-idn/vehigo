@@ -33,6 +33,19 @@ export async function updateMyProfile(payload: {
   if (error) throw new Error(error.message);
 }
 
+export async function submitMitraVerification(userId: string): Promise<void> {
+  const { data, error } = await supabase
+    .from('mitra_profiles')
+    .update({ verification: 'pending' })
+    .eq('user_id', userId)
+    .select('user_id')
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) {
+    throw new Error('Profil usaha belum lengkap. Lengkapi profil usaha terlebih dahulu.');
+  }
+}
+
 export async function fetchMyMitraProfile(userId: string): Promise<MyMitraProfile | null> {
   const { data, error } = await supabase
     .from('mitra_profiles')
