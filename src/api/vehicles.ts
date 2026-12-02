@@ -26,6 +26,7 @@ function mapDbToVehicle(v: DbVehicle, mitraName = ''): Vehicle {
     location: v.location || '',
     tint: '#DFE7F5',
     mitraId: v.mitra_id,
+    description: v.description,
   };
 }
 
@@ -78,12 +79,41 @@ export async function fetchVehicles(mitraId?: string): Promise<Vehicle[]> {
       ratings.set(review.target_id, { total: current.total + review.rating, count: current.count + 1 });
     });
 
+    const { data: photoRows } = vehicleIds.length
+      ? await (supabase as any)
+          .from('vehicle_photos')
+          .select('vehicle_id, angle, storage_path')
+          .in('vehicle_id', vehicleIds)
+          .order('created_at', { ascending: true })
+      : { data: [] };
+
+    const photoCountMap = new Map<string, number>();
+    const primaryPathMap = new Map<string, string>();
+    ((photoRows ?? []) as { vehicle_id: string; angle: string; storage_path: string }[]).forEach((row) => {
+      photoCountMap.set(row.vehicle_id, (photoCountMap.get(row.vehicle_id) ?? 0) + 1);
+      if (!primaryPathMap.has(row.vehicle_id) || row.angle === 'Sisi depan') {
+        primaryPathMap.set(row.vehicle_id, row.storage_path);
+      }
+    });
+
+    const signedEntries = await Promise.all(
+      Array.from(primaryPathMap.entries()).map(async ([vehicleId, path]) => {
+        const { data: signed } = await supabase.storage
+          .from('vehicle-photos')
+          .createSignedUrl(path, 3600);
+        return [vehicleId, signed?.signedUrl ?? null] as const;
+      })
+    );
+    const signedUrlMap = new Map<string, string | null>(signedEntries);
+
     return vehicles.map((vehicle) => {
       const mapped = mapDbToVehicle(vehicle, mitraNames.get(vehicle.mitra_id) ?? '');
       const aggregate = ratings.get(vehicle.id);
       return {
         ...mapped,
         rating: aggregate ? aggregate.total / aggregate.count : 0,
+        photoUrl: signedUrlMap.get(vehicle.id) ?? null,
+        has360Photos: (photoCountMap.get(vehicle.id) ?? 0) >= 4,
       };
     });
   } catch (error) {
