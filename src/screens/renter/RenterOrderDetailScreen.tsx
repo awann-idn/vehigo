@@ -28,7 +28,7 @@ export default function RenterOrderDetailScreen({ navigation, route }: Props) {
   React.useEffect(() => {
     if (order?.id) markLink({ linkType: 'order', linkId: order.id });
   }, [order?.id, markLink]);
-  const canCancel = order?.status === 'Belum Bayar' || order?.status === 'Menunggu Konfirmasi';
+  const canCancel = order?.status === 'Belum Bayar';
   const [cancelling, setCancelling] = useState(false);
 
   if (isLoading || !order) {
@@ -115,6 +115,20 @@ export default function RenterOrderDetailScreen({ navigation, route }: Props) {
               onPress={handleCancelOrder}
             />
           </>
+        ) : null}
+
+        {order.status === 'Menunggu Konfirmasi' ? (
+          <PrimaryButton
+            label="Lihat Status Pembayaran"
+            variant="secondary"
+            onPress={() =>
+              navigation.navigate('BookingPayment', {
+                vehicleId: order.vehicleId ?? '',
+                orderId: order.id,
+                total: order.total,
+              })
+            }
+          />
         ) : null}
 
         {order.status === 'Denda' ? (

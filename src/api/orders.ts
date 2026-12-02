@@ -173,22 +173,16 @@ export async function updateOrderStatus(id: string, status: Database['public']['
     p_status: status,
   });
 
-  if (!error && data) {
-    return data;
+  if (error) {
+    if (error.message.toLowerCase().includes('tidak diizinkan')) {
+      throw new Error('Status pesanan ini tidak dapat diubah dari akun Anda.');
+    }
+    throw new Error(error.message);
   }
-
-  // Fallback ke pembaruan tabel langsung jika RPC dibatasi atau belum dideploy
-  const { data: updateData, error: updateError } = await supabase
-    .from('orders')
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .maybeSingle();
-
-  if (updateError) {
-    throw new Error(updateError.message);
+  if (!data) {
+    throw new Error('Status pesanan tidak berubah. Coba muat ulang pesanan.');
   }
-  return updateData;
+  return data;
 }
 
 export function subscribeToOrders(userId: string, onUpdate: () => void) {
