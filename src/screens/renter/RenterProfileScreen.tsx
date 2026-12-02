@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAuth } from '../../features/auth/useAuth';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Bell,
@@ -39,7 +39,11 @@ export default function RenterProfileScreen({ navigation }: Props) {
     <Screen scroll>
       <Pressable style={styles.header} onPress={() => navigation.navigate('RenterProfileEdit')}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{(profile?.full_name || user?.email || 'P').slice(0, 2).toUpperCase()}</Text>
+          {profile?.avatar_url ? (
+            <Image source={{ uri: profile.avatar_url }} style={styles.avatarImage} resizeMode="cover" />
+          ) : (
+            <Text style={styles.avatarText}>{(profile?.full_name || user?.email || 'P').slice(0, 2).toUpperCase()}</Text>
+          )}
         </View>
         <View style={styles.headerText}>
           <Text style={styles.name}>{profile?.full_name || user?.email?.split('@')[0] || 'Profil belum dilengkapi'}</Text>
@@ -107,6 +111,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
   },
   avatarText: {
     ...typography.h3,

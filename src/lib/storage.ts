@@ -38,12 +38,53 @@ export async function pickAndCompressImage(
   return manipResult.uri;
 }
 
+export async function captureAndCompressImage(
+  aspect: [number, number] = [4, 3]
+): Promise<string | null> {
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permission.granted) {
+    throw new Error('Izin akses kamera diperlukan untuk mengambil foto langsung.');
+  }
+
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: ['images'],
+    allowsEditing: true,
+    aspect,
+    quality: 0.8,
+  });
+
+  if (result.canceled || !result.assets || result.assets.length === 0) {
+    return null;
+  }
+
+  const manipResult = await ImageManipulator.manipulateAsync(
+    result.assets[0].uri,
+    [{ resize: { width: 1280 } }],
+    { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG }
+  );
+
+  return manipResult.uri;
+}
+
+export async function uploadAvatar(userId: string, fileUri: string): Promise<string> {
+  const storagePath = `${userId}/avatar_${Date.now()}.jpg`;
+  const response = await fetch(fileUri);
+  const blob = await response.blob();
+  const arrayBuffer = await new Response(blob).arrayBuffer();
+  const { error } = await supabase.storage
+    .from('ktp')
+    .upload(storagePath, arrayBuffer, { contentType: 'image/jpeg', upsert: true });
+  if (error) throw new Error(`Gagal mengunggah foto profil: ${error.message}`);
+  return storagePath;
+}
+
 export async function uploadDocument(
   userId: string,
   docType: 'ktp' | 'sim' | 'nib' | 'vehicle',
   fileUri: string
 ): Promise<UploadResult> {
-  const filename = `${docType}_${Date.now()}.jpg`;
+  const uniqueSuffix = Math.random().toString(36).slice(2, 8);
+  const filename = `${docType}_${Date.now()}_${uniqueSuffix}.jpg`;
   const storagePath = `${userId}/${filename}`;
   const bucketName =
     docType === 'vehicle'

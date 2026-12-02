@@ -37,6 +37,13 @@ const AuthContext = createContext<AuthContextType>({
   signOut: async () => {},
 });
 
+async function resolveAvatarUrl(avatarUrl: string | null): Promise<string | null> {
+  if (!avatarUrl) return null;
+  if (/^https?:\/\//i.test(avatarUrl)) return avatarUrl;
+  const { data } = await supabase.storage.from('ktp').createSignedUrl(avatarUrl, 3600);
+  return data?.signedUrl ?? null;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -56,12 +63,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setProfileError(null);
 
       if (data) {
+        const avatarUrl = await resolveAvatarUrl(data.avatar_url);
         setProfile({
           id: data.id,
           role: data.role || null,
           full_name: data.full_name || null,
           phone: data.phone || null,
-          avatar_url: data.avatar_url || null,
+          avatar_url: avatarUrl,
         });
       } else {
         setProfile({ id: userId, role: null, full_name: null, phone: null, avatar_url: null });
@@ -84,11 +92,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const { error } = await supabase
         .from('profiles')
-        .upsert({
-          id: user.id,
+        .update({
           role: newRole,
           updated_at: new Date().toISOString(),
-        });
+        })
+        .eq('id', user.id);
 
       if (error) throw new Error(error.message);
       setProfileError(null);
