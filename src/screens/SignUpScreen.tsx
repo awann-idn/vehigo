@@ -66,14 +66,13 @@ export default function SignUpScreen({ navigation }: Props) {
         return;
       }
       if (data.session) {
-        Alert.alert('Pendaftaran Berhasil', 'Akun Anda telah dibuat. Silakan tentukan peran Anda.', [
-          { text: 'Lanjutkan', onPress: () => navigation.navigate('PilihRole') },
-        ]);
+        navigation.navigate('PilihRole');
+        Alert.alert('Pendaftaran Berhasil', 'Akun Anda telah dibuat. Silakan tentukan peran Anda.');
       } else {
+        navigation.replace('Login');
         Alert.alert(
           'Konfirmasi email diperlukan',
-          'Akun berhasil dibuat. Buka link konfirmasi di email Anda, lalu kembali ke halaman login untuk masuk.',
-          [{ text: 'Ke Login', onPress: () => navigation.replace('Login') }]
+          'Akun berhasil dibuat. Buka link konfirmasi di email Anda, lalu masuk kembali.'
         );
       }
     } catch (err) {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Modal, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ChevronRight,
@@ -97,18 +97,19 @@ export default function AppSettingsScreen({ navigation }: Props) {
     );
   };
 
-  const handleLogout = () => {
-    Alert.alert('Keluar dari Akun', 'Apakah Anda yakin ingin keluar dari aplikasi?', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Keluar',
-        style: 'destructive',
-        onPress: async () => {
-          await signOut();
-          navigation.replace('Login');
-        },
-      },
-    ]);
+  const handleLogout = async () => {
+    const confirmed =
+      Platform.OS === 'web'
+        ? window.confirm('Apakah Anda yakin ingin keluar dari aplikasi?')
+        : await new Promise<boolean>((resolve) => {
+            Alert.alert('Keluar dari Akun', 'Apakah Anda yakin ingin keluar dari aplikasi?', [
+              { text: 'Batal', style: 'cancel', onPress: () => resolve(false) },
+              { text: 'Keluar', style: 'destructive', onPress: () => resolve(true) },
+            ]);
+          });
+    if (!confirmed) return;
+    await signOut();
+    navigation.replace('Login');
   };
 
   const isMitra = profile?.role === 'mitra';

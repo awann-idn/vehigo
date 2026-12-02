@@ -66,9 +66,8 @@ export default function RatingScreen({ navigation, route }: Props) {
       Alert.alert('Gagal mengirim ulasan', error instanceof Error ? error.message : 'Coba lagi.');
     }
     if (succeeded) {
-      Alert.alert('Terima Kasih', 'Ulasan dan penilaian Anda berhasil dikirim.', [
-        { text: 'Selesai', onPress: () => navigation.replace('RenterApp') },
-      ]);
+      navigation.replace('RenterApp');
+      Alert.alert('Terima Kasih', 'Ulasan dan penilaian Anda berhasil dikirim.');
     }
   };
 

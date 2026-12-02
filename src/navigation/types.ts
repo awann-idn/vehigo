@@ -14,7 +14,6 @@ export type RootStackParamList = {
   OwnerReg5: undefined;
   OwnerVerification: undefined;
   OwnerBusinessProfile: undefined;
-  OwnerProfile: undefined;
   OwnerAlerts: undefined;
   OwnerApp: undefined;
   RenterApp: undefined;
@@ -25,7 +24,7 @@ export type RootStackParamList = {
   OwnerAddVehicle: { id?: string } | undefined;
   OwnerChatDetail: { id: string };
   VehicleDetail: { id: string };
-  SearchResults: undefined;
+  SearchResults: { startDate?: string; endDate?: string; category?: 'Mobil' | 'Motor' } | undefined;
   MitraProfile: { id: string };
   Reviews: undefined;
   BookingGateway: { vehicleId: string; startDate?: string; endDate?: string };
