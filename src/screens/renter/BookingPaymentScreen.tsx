@@ -24,7 +24,9 @@ export default function BookingPaymentScreen({ navigation, route }: Props) {
   const [isPaying, setIsPaying] = useState(false);
   const total = order?.total ?? route.params.total ?? 0;
 
-  const isPaid = order?.status === 'Menunggu Konfirmasi' || order?.status === 'Berlangsung' || order?.status === 'Selesai';
+  const isAwaiting = order?.status === 'Menunggu Konfirmasi';
+  const isConfirmed = order?.status === 'Berlangsung' || order?.status === 'Selesai';
+  const isPaid = isAwaiting || isConfirmed;
 
   const finish = () => {
     if (orderId) {
@@ -44,10 +46,10 @@ export default function BookingPaymentScreen({ navigation, route }: Props) {
     try {
       await recordSuccessfulPayment(orderId, total, 'Transfer Bank (Simulasi)');
       await updateStatus.mutateAsync({ id: orderId, status: 'menunggu_konfirmasi' });
+      finish();
       Alert.alert(
         'Pembayaran Simulasi Diterima',
-        'Pembayaran tercatat. Pesanan menunggu konfirmasi mitra sebelum aktif.',
-        [{ text: 'Lihat Pesanan', onPress: finish }]
+        'Pembayaran tercatat. Pesanan menunggu konfirmasi mitra sebelum aktif.'
       );
     } catch (error) {
       Alert.alert('Gagal memproses pembayaran', error instanceof Error ? error.message : 'Silakan coba lagi.');
@@ -66,7 +68,9 @@ export default function BookingPaymentScreen({ navigation, route }: Props) {
         <Text style={styles.totalValue}>{formatRupiah(total)}</Text>
         <View style={styles.timer}>
           <Timer size={14} color={colors.text.white} />
-          <Text style={styles.timerText}>{isPaid ? 'Pembayaran Selesai' : 'Bayar dalam 23:59:12'}</Text>
+          <Text style={styles.timerText}>
+            {isAwaiting ? 'Menunggu Konfirmasi Mitra' : isConfirmed ? 'Pembayaran Selesai' : 'Bayar dalam 23:59:12'}
+          </Text>
         </View>
       </Card>
 
@@ -86,14 +90,14 @@ export default function BookingPaymentScreen({ navigation, route }: Props) {
               : isError
                 ? 'Status belum dapat dimuat'
                 : isPaid
-                  ? order?.status === 'Menunggu Konfirmasi'
+                  ? isAwaiting
                     ? 'Menunggu konfirmasi mitra'
-                    : 'Pembayaran Berhasil'
+                    : 'Pembayaran dikonfirmasi mitra'
                   : 'Menunggu pembayaran'}
           </Text>
           <Text style={styles.bankNumber}>
             {isPaid
-              ? order?.status === 'Menunggu Konfirmasi'
+              ? isAwaiting
                 ? 'Mitra akan memverifikasi pembayaran Anda'
                 : 'Pesanan telah dikonfirmasi'
               : 'Simulasi transfer bank / virtual account'}
@@ -103,7 +107,7 @@ export default function BookingPaymentScreen({ navigation, route }: Props) {
 
       <Text style={styles.hint}>
         {isPaid
-          ? order?.status === 'Menunggu Konfirmasi'
+          ? isAwaiting
             ? 'Pembayaran sudah tercatat. Pesanan aktif setelah mitra mengonfirmasi.'
             : 'Pembayaran telah dikonfirmasi dan unit siap digunakan sesuai jadwal sewa.'
           : 'Tekan tombol di bawah untuk menyelesaikan simulasi pembayaran tanpa gateway eksternal.'}

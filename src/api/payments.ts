@@ -33,7 +33,10 @@ export async function recordSuccessfulPayment(orderId: string, amount: number, m
     .maybeSingle();
 
   if (error) {
-    console.warn('Catatan: Gagal mencatat pembayaran ke tabel payments:', error.message);
+    throw new Error(`Pembayaran gagal dicatat: ${error.message}`);
+  }
+  if (!data) {
+    throw new Error('Pembayaran gagal dicatat. Silakan coba lagi.');
   }
   return data;
 }
