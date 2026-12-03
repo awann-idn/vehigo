@@ -10,6 +10,7 @@ import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { useUnavailableDates } from '../../hooks/useAvailability';
+import { useSearchPrefsStore } from '../../features/renter/searchPrefsStore';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'DatePicker'>;
 
@@ -29,9 +30,16 @@ export default function DatePickerScreen({ navigation, route }: Props) {
     value.setHours(0, 0, 0, 0);
     return value;
   }, []);
+  const storedStart = useSearchPrefsStore((s) => s.startDate);
+  const storedEnd = useSearchPrefsStore((s) => s.endDate);
+  const setStoredDates = useSearchPrefsStore((s) => s.setDates);
   const [month, setMonth] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
-  const [startDate, setStartDate] = useState<string | null>(null);
-  const [endDate, setEndDate] = useState<string | null>(null);
+  const [startDate, setStartDate] = useState<string | null>(
+    !route.params?.vehicleId ? storedStart : null
+  );
+  const [endDate, setEndDate] = useState<string | null>(
+    !route.params?.vehicleId ? storedEnd : null
+  );
 
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
@@ -73,10 +81,6 @@ export default function DatePickerScreen({ navigation, route }: Props) {
   };
 
   const apply = () => {
-    if (!route.params?.vehicleId) {
-      Alert.alert('Pilih kendaraan dulu', 'Buka kalender dari detail kendaraan.');
-      return;
-    }
     if (isError) {
       Alert.alert('Availability gagal dimuat', 'Data kalender belum bisa dibaca dari Supabase. Coba lagi.');
       return;
@@ -85,13 +89,22 @@ export default function DatePickerScreen({ navigation, route }: Props) {
       Alert.alert('Pilih periode', 'Pilih tanggal mulai dan tanggal selesai.');
       return;
     }
+    if (!route.params?.vehicleId) {
+      setStoredDates(startDate, endDate);
+      navigation.navigate('SearchResults', { startDate, endDate });
+      return;
+    }
     navigation.navigate('BookingGateway', { vehicleId: route.params.vehicleId, startDate, endDate });
   };
 
   return (
     <Screen scroll>
       <AppHeader title="Pilih Tanggal" onBack={() => navigation.goBack()} />
-      <Text style={styles.subtitle}>Pilih tanggal yang masih tersedia untuk kendaraan ini.</Text>
+      <Text style={styles.subtitle}>
+        {route.params?.vehicleId
+          ? 'Pilih tanggal yang masih tersedia untuk kendaraan ini.'
+          : 'Pilih periode sewa, lalu temukan kendaraan yang tersedia.'}
+      </Text>
       <View style={styles.monthCard}>
         <Pressable onPress={() => changeMonth(-1)} disabled={monthStart <= isoDate(new Date(today.getFullYear(), today.getMonth(), 1))} hitSlop={12}><Text style={styles.arrow}>‹</Text></Pressable>
         <CalendarDays size={16} color={colors.primary} />
@@ -113,7 +126,7 @@ export default function DatePickerScreen({ navigation, route }: Props) {
       )}
       <Text style={styles.rule}>{isError ? 'Gagal mengambil availability dari Supabase.' : isLoading ? 'Memuat availability...' : startDate && endDate ? `${dateLabel(startDate)} – ${dateLabel(endDate)}` : 'Tanggal abu-abu tidak dapat dipilih.'}</Text>
       {isError && <PrimaryButton label="Coba lagi" variant="secondary" onPress={() => refetch()} />}
-      <View style={styles.actions}><PrimaryButton label="Batal" variant="secondary" onPress={() => navigation.goBack()} /><PrimaryButton label="TERAPKAN" onPress={apply} disabled={isLoading || isError || !startDate || !endDate} /></View>
+      <View style={styles.actions}><PrimaryButton label="Batal" variant="secondary" onPress={() => navigation.goBack()} /><PrimaryButton label={route.params?.vehicleId ? 'TERAPKAN' : 'CARI KENDARAAN'} onPress={apply} disabled={isLoading || isError || !startDate || !endDate} /></View>
     </Screen>
   );
 }

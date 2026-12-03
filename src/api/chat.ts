@@ -34,7 +34,7 @@ export async function fetchChatThreads(userId?: string): Promise<ChatThread[]> {
     if (messagesResult.error) throw new Error(messagesResult.error.message);
     const messages = (messagesResult.data ?? []) as any[];
 
-    return data.map((row: any) => {
+    const mapped = data.map((row: any) => {
       const counterpartId = row.renter_id === userId ? row.mitra_id : row.renter_id;
       const threadMessages = messages.filter((message) => message.chat_id === row.id);
       const last = threadMessages[0];
@@ -50,8 +50,25 @@ export async function fetchChatThreads(userId?: string): Promise<ChatThread[]> {
         time: formatTime(last?.created_at ?? row.created_at),
         unread,
         online: false,
+        counterpartId,
       };
     });
+
+    // Satu akun lawan bicara cukup 1 room chat (deduplikasi berdasarkan counterpartId).
+    const deduped = new Map<string, ChatThread>();
+    for (const thread of mapped) {
+      const key = thread.counterpartId || thread.id;
+      const existing = deduped.get(key);
+      if (!existing) {
+        deduped.set(key, thread);
+      } else {
+        deduped.set(key, {
+          ...existing,
+          unread: existing.unread + thread.unread,
+        });
+      }
+    }
+    return Array.from(deduped.values());
   } catch (error) {
     throw error instanceof Error ? error : new Error('Gagal memuat percakapan');
   }
@@ -124,6 +141,24 @@ export async function fetchChatThread(chatId: string, userId?: string): Promise<
 }
 
 export async function markChatRead(chatId: string): Promise<void> {
+  const { data: current } = await supabase
+    .from('chats')
+    .select('renter_id, mitra_id')
+    .eq('id', chatId)
+    .maybeSingle();
+
+  if (current?.renter_id && current?.mitra_id) {
+    const { data: siblings } = await supabase
+      .from('chats')
+      .select('id')
+      .eq('renter_id', current.renter_id)
+      .eq('mitra_id', current.mitra_id);
+
+    const ids = Array.from(new Set([chatId, ...(siblings ?? []).map((row) => row.id)]));
+    await Promise.all(ids.map((id) => supabase.rpc('mark_chat_read', { p_chat_id: id })));
+    return;
+  }
+
   const { error } = await supabase.rpc('mark_chat_read', { p_chat_id: chatId });
   if (error) throw new Error(error.message);
 }
@@ -149,6 +184,18 @@ export async function sendChatMessage(chatId: string, senderId: string, body: st
 }
 
 export async function getOrCreateChat(orderId: string, renterId: string, mitraId: string) {
+  // Cari dulu chat yang sudah ada antara pasangan akun renter_id & mitra_id agar tidak duplikat.
+  const existingPair = await supabase
+    .from('chats')
+    .select('*')
+    .eq('renter_id', renterId)
+    .eq('mitra_id', mitraId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (existingPair.error) throw new Error(existingPair.error.message);
+  if (existingPair.data) return existingPair.data;
+
   const existing = await supabase.from('chats').select('*').eq('order_id', orderId).maybeSingle();
   if (existing.error) throw new Error(existing.error.message);
   if (existing.data) return existing.data;

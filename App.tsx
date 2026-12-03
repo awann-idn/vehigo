@@ -7,6 +7,7 @@ import AppNavigator from './src/navigation/AppNavigator';
 import { queryClient } from './src/lib/queryClient';
 import { AuthProvider } from './src/features/auth/AuthProvider';
 import { fontAssets } from './src/lib/fonts';
+import { ActiveTripTracker } from './src/components/ActiveTripTracker';
 
 export default function App() {
   const [fontsLoaded] = useFonts(fontAssets);
@@ -18,6 +19,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <ActiveTripTracker />
         <SafeAreaProvider>
           <StatusBar style="auto" />
           <AppNavigator />

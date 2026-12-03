@@ -60,3 +60,12 @@ export async function createReview(payload: CreateReviewPayload): Promise<boolea
   if (error) throw new Error(error.message);
   return true;
 }
+
+export async function fetchReviewedOrderIds(authorId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('reviews')
+    .select('order_id')
+    .eq('author_id', authorId);
+  if (error) throw new Error(error.message);
+  return Array.from(new Set((data ?? []).map((row) => row.order_id)));
+}

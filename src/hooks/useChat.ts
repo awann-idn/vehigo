@@ -15,7 +15,14 @@ export function useChatThreads(userId?: string) {
   return useQuery({
     queryKey: ['chatThreads', userId],
     queryFn: () => fetchChatThreads(userId),
+    enabled: !!userId,
+    refetchInterval: 15000,
   });
+}
+
+export function useUnreadChatCount(userId?: string) {
+  const { data: threads = [] } = useChatThreads(userId);
+  return threads.reduce((sum, thread) => sum + (thread.unread || 0), 0);
 }
 
 export function useChatThread(chatId: string, userId?: string) {
@@ -53,7 +60,7 @@ export function useChatMessages(chatId: string, userId?: string) {
 
   // Pesan baru yang masuk saat layar terbuka langsung ditandai terbaca.
   useEffect(() => {
-    if (!chatId || messageCount === 0) return;
+    if (!chatId) return;
     markChatRead(chatId)
       .then(() => {
         queryClient.invalidateQueries({ queryKey: ['chatThreads'] });

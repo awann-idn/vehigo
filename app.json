@@ -35,7 +35,17 @@
           "microphonePermission": "Vehigo tidak merekam audio."
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Vehigo menggunakan lokasi untuk memantau kendaraan dalam batas wilayah Kota Palembang selama masa sewa aktif.",
+          "locationWhenInUsePermission": "Vehigo menggunakan lokasi untuk menampilkan mitra terdekat dan memantau area sewa di Palembang.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ]
     ]
   }
 }

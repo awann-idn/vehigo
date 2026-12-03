@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -35,7 +35,9 @@ export default function ChatDetailScreen({ navigation, route }: Props) {
   const sendMessage = useSendMessage();
   const messages = data ?? [];
   const [draft, setDraft] = useState('');
-  const [emergency] = useState(false);
+  const [emergency, setEmergency] = useState(false);
+  const [ringOpen, setRingOpen] = useState(false);
+  const [ringElapsed, setRingElapsed] = useState(0);
   const [attachOpen, setAttachOpen] = useState(false);
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
   const { data: order } = useOrder(thread?.orderId ?? '');
@@ -71,17 +73,49 @@ export default function ChatDetailScreen({ navigation, route }: Props) {
     }
   }, [thread?.phone, user, sendMessage, route.params.id]);
 
+  const startRing = useCallback(() => {
+    setRingElapsed(0);
+    setRingOpen(true);
+  }, []);
+
+  const stopRing = useCallback(() => {
+    setRingOpen(false);
+    setRingElapsed(0);
+  }, []);
+
+  useEffect(() => {
+    if (!ringOpen) return;
+    const tick = setInterval(() => {
+      setRingElapsed((value) => Math.min(5, Math.round((value + 0.1) * 100) / 100));
+    }, 100);
+    const finish = setTimeout(() => {
+      setRingOpen(false);
+      setRingElapsed(0);
+      setEmergency(true);
+      void handleEmergencyCall();
+    }, 5000);
+    return () => {
+      clearInterval(tick);
+      clearTimeout(finish);
+    };
+  }, [ringOpen, handleEmergencyCall]);
+
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onPanResponderRelease: (_, gestureState) => {
-          if (gestureState.dy < -20 || (Math.abs(gestureState.dx) < 10 && Math.abs(gestureState.dy) < 10)) {
-            handleEmergencyCall();
+          const tapped = Math.abs(gestureState.dx) < 10 && Math.abs(gestureState.dy) < 10;
+          if (gestureState.dy < -20 || tapped) {
+            if (emergency) {
+              setEmergency(false);
+              return;
+            }
+            startRing();
           }
         },
       }),
-    [handleEmergencyCall]
+    [emergency, startRing]
   );
 
   const sendImage = async () => {
@@ -119,7 +153,7 @@ export default function ChatDetailScreen({ navigation, route }: Props) {
       await sendMessage.mutateAsync({
         chatId: route.params.id,
         senderId: user.id,
-        body: `Pesanan ${order.code} • ${order.vehicle} • ${order.start} – ${order.end}`,
+        body: `Pesanan ${order.code} Â· ${order.vehicle} Â· ${order.start} - ${order.end}`,
         kind: 'order',
       });
     } catch (error) {
@@ -162,9 +196,14 @@ export default function ChatDetailScreen({ navigation, route }: Props) {
         >
           <AlertTriangle size={16} color={emergency ? colors.text.white : colors.danger} />
           <Text style={[styles.emergencyText, emergency && styles.emergencyTextActive]}>
-            {thread?.phone
-              ? `Usap ke atas untuk panggilan darurat (${thread.name})`
-              : 'Usap ke atas untuk mengaktifkan panggilan darurat'}
+            {emergency
+              ? '\u2731 MODE CHAT DARURAT AKTIF'
+              : thread?.phone
+                ? `Usap ke atas untuk panggilan darurat (${thread.name})`
+                : 'Usap ke atas untuk mengaktifkan panggilan darurat'}
+          </Text>
+          <Text style={[styles.emergencyAction, emergency && styles.emergencyTextActive]}>
+            {emergency ? 'KETUK UNTUK MATIKAN' : 'DERING DARURAT'}
           </Text>
         </View>
       ) : null}
@@ -212,8 +251,8 @@ export default function ChatDetailScreen({ navigation, route }: Props) {
             <Paperclip size={18} color={colors.primary} />
           </Pressable>
           <TextInput
-            style={styles.input}
-            placeholder="Tulis pesan..."
+            style={[styles.input, emergency && styles.inputEmergency]}
+            placeholder={emergency ? 'Tulis pesan darurat...' : 'Tulis pesan...'}
             placeholderTextColor={colors.text.muted}
             value={draft}
             onChangeText={setDraft}
@@ -251,6 +290,24 @@ export default function ChatDetailScreen({ navigation, route }: Props) {
           </View>
         </View>
       </Modal>
+
+      <Modal visible={ringOpen} transparent animationType="fade" onRequestClose={stopRing}>
+        <View style={styles.ringBackdrop}>
+          <View style={styles.ringCard}>
+            <View style={styles.ringPulse}>
+              <AlertTriangle size={36} color={colors.text.white} />
+            </View>
+            <Text style={styles.ringTitle}>DERING DARURAT</Text>
+            <Text style={styles.ringTimer}>{ringElapsed.toFixed(2)} / 5.00</Text>
+            <Text style={styles.ringHint}>
+              Panggilan darurat ke mitra dimulai otomatis setelah hitungan selesai.
+            </Text>
+            <Pressable style={styles.ringStop} onPress={stopRing}>
+              <Text style={styles.ringStopText}>HENTIKAN DERING</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -281,6 +338,63 @@ const styles = StyleSheet.create({
   },
   emergencyTextActive: {
     color: colors.text.white,
+  },
+  emergencyAction: {
+    ...typography.caption,
+    fontWeight: '800',
+    color: colors.danger,
+    letterSpacing: 0.4,
+  },
+  ringBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(26,33,56,0.75)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  ringCard: {
+    width: '100%',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.xl,
+    borderRadius: 24,
+    backgroundColor: colors.card,
+  },
+  ringPulse: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.danger,
+  },
+  ringTitle: {
+    ...typography.h3,
+    color: colors.danger,
+    letterSpacing: 1,
+  },
+  ringTimer: {
+    ...typography.h2,
+    fontVariant: ['tabular-nums'],
+  },
+  ringHint: {
+    ...typography.caption,
+    color: colors.text.secondary,
+    textAlign: 'center',
+  },
+  ringStop: {
+    width: '100%',
+    marginTop: spacing.sm,
+    paddingVertical: spacing.base,
+    borderRadius: 999,
+    backgroundColor: colors.danger,
+    alignItems: 'center',
+  },
+  ringStopText: {
+    ...typography.bodySm,
+    color: colors.text.white,
+    fontFamily: 'Manrope_800ExtraBold',
+    letterSpacing: 0.6,
   },
   messages: {
     flex: 1,
@@ -372,6 +486,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.base,
     paddingVertical: spacing.sm,
     ...typography.bodySm,
+  },
+  inputEmergency: {
+    borderColor: colors.danger,
+    backgroundColor: 'rgba(180,35,24,0.06)',
   },
   send: {
     width: 44,

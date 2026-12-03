@@ -10,6 +10,8 @@ import RenterProfileScreen from '../screens/renter/RenterProfileScreen';
 import { colors } from '../theme/colors';
 import { useAuth } from '../features/auth/useAuth';
 import { useUnreadNotificationsCount } from '../hooks/useNotifications';
+import { useUnreadChatCount } from '../hooks/useChat';
+import { FloatingTabBar } from '../components/FloatingTabBar';
 
 const Tab = createBottomTabNavigator<RenterTabParamList>();
 
@@ -24,30 +26,25 @@ const icons = {
 export default function RenterTabs() {
   const { user } = useAuth();
   const unreadCount = useUnreadNotificationsCount(user?.id);
+  const unreadChatCount = useUnreadChatCount(user?.id);
 
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
+      tabBar={(props) => <FloatingTabBar {...props} icons={icons} />}
+      screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.text.muted,
-        tabBarStyle: {
-          backgroundColor: colors.background,
-          borderTopColor: colors.border,
-          height: 64,
-          paddingBottom: 8,
-          paddingTop: 6,
-        },
-        tabBarLabelStyle: { fontSize: 10, fontWeight: '700' },
-        tabBarIcon: ({ color, size }) => {
-          const Icon = icons[route.name];
-          return <Icon size={size} color={color} />;
-        },
-      })}
+      }}
     >
       <Tab.Screen name="Home" component={RenterHomeScreen as any} />
       <Tab.Screen name="Pesanan" component={RenterOrdersScreen as any} />
-      <Tab.Screen name="Chat" component={ChatListScreen as any} />
+      <Tab.Screen
+        name="Chat"
+        component={ChatListScreen as any}
+        options={{
+          tabBarBadge: unreadChatCount > 0 ? unreadChatCount : undefined,
+          tabBarBadgeStyle: { backgroundColor: colors.danger, fontSize: 10 },
+        }}
+      />
       <Tab.Screen
         name="Notifikasi"
         component={NotificationsScreen as any}

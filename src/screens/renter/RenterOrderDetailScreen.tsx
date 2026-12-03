@@ -16,6 +16,7 @@ import { useOrder, useUpdateOrderStatus } from '../../hooks/useOrders';
 import { getOrCreateChat } from '../../api/chat';
 import { useAuth } from '../../features/auth/useAuth';
 import { useMarkLinkRead } from '../../hooks/useNotifications';
+import { useReviewedOrderIds } from '../../hooks/useReviews';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RenterOrderDetail'>;
 
@@ -23,6 +24,8 @@ export default function RenterOrderDetailScreen({ navigation, route }: Props) {
   const { data: order, isLoading } = useOrder(route.params.id);
   const updateStatus = useUpdateOrderStatus();
   const { user } = useAuth();
+  const { data: reviewedOrderIds = [] } = useReviewedOrderIds(user?.id);
+  const alreadyReviewed = order ? reviewedOrderIds.includes(order.id) : false;
   const markLinkRead = useMarkLinkRead();
   const markLink = markLinkRead.mutate;
   React.useEffect(() => {
@@ -145,17 +148,35 @@ export default function RenterOrderDetailScreen({ navigation, route }: Props) {
         ) : null}
 
         {order.status === 'Berlangsung' ? (
-          <PrimaryButton
-            label="Akhiri Pemakaian"
-            onPress={() => navigation.navigate('Inspection', { id: order.id })}
-          />
+          <>
+            <PrimaryButton
+              label="Pantau Peta Zona Palembang"
+              variant="secondary"
+              onPress={() =>
+                navigation.navigate('RenterMap', { mode: 'trip', orderId: order.id })
+              }
+            />
+            <PrimaryButton
+              label="Akhiri Pemakaian"
+              onPress={() => navigation.navigate('Inspection', { id: order.id })}
+            />
+          </>
         ) : null}
 
         {order.status === 'Selesai' ? (
-          <PrimaryButton
-            label="Beri Rating"
-            onPress={() => navigation.navigate('Rating', { id: order.id })}
-          />
+          alreadyReviewed ? (
+            <PrimaryButton
+              label="Selesai Dinilai"
+              variant="secondary"
+              disabled
+              onPress={() => {}}
+            />
+          ) : (
+            <PrimaryButton
+              label="Beri Rating"
+              onPress={() => navigation.navigate('Rating', { id: order.id })}
+            />
+          )
         ) : null}
 
         <PrimaryButton

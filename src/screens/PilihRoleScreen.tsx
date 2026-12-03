@@ -60,7 +60,7 @@ export default function PilihRoleScreen({ navigation }: Props) {
       </View>
 
       <View style={styles.notice}>
-        <ShieldCheck size={20} color={colors.primary} />
+        <ShieldCheck size={20} color={colors.success} />
         <View style={styles.noticeText}>
           <Text style={styles.noticeTitle}>KEAMANAN TERJAMIN</Text>
           <Text style={styles.noticeBody}>
@@ -73,7 +73,7 @@ export default function PilihRoleScreen({ navigation }: Props) {
       <View style={styles.footer}>
         <Text style={styles.hint}>Anda dapat mengganti peran nanti melalui pengaturan profil.</Text>
         <PrimaryButton
-          label={loading ? "MENYIMPAN..." : "Lanjutkan"}
+          label={loading ? "MENYIMPAN..." : "LANJUTKAN  →"}
           disabled={loading}
           onPress={handleContinue}
         />
@@ -190,9 +190,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.base,
     borderRadius: 14,
-    backgroundColor: colors.card,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.primary,
+    backgroundColor: 'rgba(31, 122, 77, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(31, 122, 77, 0.25)',
     marginTop: spacing.lg,
   },
   noticeText: {

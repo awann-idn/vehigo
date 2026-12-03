@@ -16,6 +16,7 @@ import { RootStackParamList } from '../../navigation/types';
 import { Screen } from '../../components/Screen';
 import { Card } from '../../components/Card';
 import { StatusBadge } from '../../components/StatusBadge';
+import { OwnerAnalysisChart } from '../../components/OwnerAnalysisChart';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
@@ -142,6 +143,22 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
         </View>
       </Card>
 
+      <Pressable
+        style={({ pressed }) => [styles.radarCard, pressed && { opacity: 0.9 }]}
+        onPress={() => navigation.navigate('OwnerFleetMap')}
+      >
+        <View style={styles.radarIcon}>
+          <MapPin size={18} color={colors.primary} />
+        </View>
+        <View style={styles.bannerText}>
+          <Text style={styles.radarTitle}>Radar Armada Palembang</Text>
+          <Text style={styles.radarBody}>
+            Pantau semua penyewa aktif ({activeOrders} unit) dan batas wilayah di peta.
+          </Text>
+        </View>
+        <StatusBadge label="LIVE MAP" tone="neutral" />
+      </Pressable>
+
       <Card style={styles.checklist}>
         <Text style={styles.checklistTitle}>LANGKAH PERSIAPAN</Text>
         <ChecklistRow completed={!!mitraProfile} label="Profil usaha selesai" />
@@ -168,6 +185,8 @@ export default function OwnerDashboardScreen({ navigation }: Props) {
           </View>
         ))}
       </View>
+
+      <OwnerAnalysisChart orders={orders} />
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Kendaraan Terlaris</Text>
@@ -563,5 +582,34 @@ const styles = StyleSheet.create({
     ...typography.bodySm,
     fontWeight: '700',
     color: colors.primary,
+  },
+  radarCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.stroke,
+    padding: spacing.base,
+    marginTop: spacing.md,
+  },
+  radarIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.secondaryButton,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radarTitle: {
+    ...typography.bodySm,
+    fontWeight: '800',
+    color: colors.text.primary,
+  },
+  radarBody: {
+    ...typography.caption,
+    color: colors.text.muted,
+    marginTop: 2,
   },
 });

@@ -142,6 +142,7 @@ export interface Database {
           plate: string;
           transmission: string;
           seats: number;
+          vehicle_type: 'mobil' | 'motor';
           price_per_day: number;
           status: VehicleStatus;
           location: string | null;
@@ -158,6 +159,7 @@ export interface Database {
           plate: string;
           transmission?: string;
           seats?: number;
+          vehicle_type?: 'mobil' | 'motor';
           price_per_day: number;
           status?: VehicleStatus;
           location?: string | null;
@@ -174,6 +176,7 @@ export interface Database {
           plate?: string;
           transmission?: string;
           seats?: number;
+          vehicle_type?: 'mobil' | 'motor';
           price_per_day?: number;
           status?: VehicleStatus;
           location?: string | null;
@@ -456,6 +459,76 @@ export interface Database {
           status?: DocStatus;
           reviewed_by?: string | null;
           reviewed_at?: string | null;
+          created_at?: string;
+        };
+      };
+      trip_locations: {
+        Row: {
+          order_id: string;
+          vehicle_id: string;
+          renter_id: string;
+          mitra_id: string;
+          latitude: number;
+          longitude: number;
+          heading: number | null;
+          speed: number | null;
+          is_inside_geofence: boolean;
+          zone_name: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          order_id: string;
+          vehicle_id: string;
+          renter_id: string;
+          mitra_id: string;
+          latitude: number;
+          longitude: number;
+          heading?: number | null;
+          speed?: number | null;
+          is_inside_geofence?: boolean;
+          zone_name?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          order_id?: string;
+          vehicle_id?: string;
+          renter_id?: string;
+          mitra_id?: string;
+          latitude?: number;
+          longitude?: number;
+          heading?: number | null;
+          speed?: number | null;
+          is_inside_geofence?: boolean;
+          zone_name?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      geofence_events: {
+        Row: {
+          id: string;
+          order_id: string;
+          event_type: 'exit_zone' | 'enter_zone' | 'signal_lost';
+          latitude: number;
+          longitude: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_id: string;
+          event_type: 'exit_zone' | 'enter_zone' | 'signal_lost';
+          latitude: number;
+          longitude: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          order_id?: string;
+          event_type?: 'exit_zone' | 'enter_zone' | 'signal_lost';
+          latitude?: number;
+          longitude?: number;
           created_at?: string;
         };
       };

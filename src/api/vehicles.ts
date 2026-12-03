@@ -21,6 +21,7 @@ function mapDbToVehicle(v: DbVehicle, mitraName = ''): Vehicle {
     status: statusMap[v.status] || 'Tersedia',
     transmission: (v.transmission as 'Manual' | 'Matic') || 'Matic',
     seats: v.seats,
+    vehicleType: v.vehicle_type === 'motor' || (!v.vehicle_type && v.seats <= 2) ? 'Motor' : 'Mobil',
     rating: 0,
     mitra: mitraName,
     location: v.location || '',
@@ -168,6 +169,7 @@ export async function createVehicle(payload: {
   plate: string;
   transmission: string;
   seats?: number;
+  vehicle_type?: 'mobil' | 'motor';
   price_per_day: number;
   location?: string;
   description?: string;
@@ -178,7 +180,8 @@ export async function createVehicle(payload: {
       {
         ...payload,
         status: 'tersedia',
-        seats: payload.seats || 5,
+        seats: payload.seats || (payload.vehicle_type === 'motor' ? 2 : 5),
+        vehicle_type: payload.vehicle_type ?? 'mobil',
       },
     ])
     .select()
@@ -199,6 +202,7 @@ export async function updateVehicle(
     price_per_day: number;
     transmission: string;
     seats?: number;
+    vehicle_type?: 'mobil' | 'motor';
     location?: string;
     description?: string;
   }

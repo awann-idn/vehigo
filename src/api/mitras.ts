@@ -9,6 +9,8 @@ export type MitraSummary = {
   units: number;
   orders: number;
   years: number;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type MyMitraProfile = {
@@ -179,7 +181,7 @@ export async function fetchMitraRating(userId: string): Promise<{ average: numbe
 export async function fetchMitras(): Promise<MitraSummary[]> {
   const { data, error } = await supabase
     .from('mitra_profiles')
-    .select('user_id, business_name, address, created_at')
+    .select('user_id, business_name, address, latitude, longitude, created_at')
     .eq('verification', 'verified')
     .order('business_name');
 
@@ -206,6 +208,8 @@ export async function fetchMitras(): Promise<MitraSummary[]> {
       units: (vehiclesResult.data ?? []).filter((vehicle) => vehicle.mitra_id === row.user_id).length,
       orders: (ordersResult.data ?? []).filter((order) => order.mitra_id === row.user_id).length,
       years: Math.max(0, new Date().getFullYear() - new Date(row.created_at).getFullYear()),
+      latitude: row.latitude ?? null,
+      longitude: row.longitude ?? null,
     };
   });
 }

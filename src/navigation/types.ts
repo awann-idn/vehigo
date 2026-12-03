@@ -39,6 +39,8 @@ export type RootStackParamList = {
   RenterProfileEdit: undefined;
   RenterVerification: undefined;
   DatePicker: { vehicleId?: string };
+  RenterMap: { mode?: 'discovery' | 'trip'; orderId?: string } | undefined;
+  OwnerFleetMap: { focusOrderId?: string } | undefined;
   AppSettings: undefined;
   HelpCenter: undefined;
 };

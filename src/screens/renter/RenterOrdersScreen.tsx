@@ -14,6 +14,7 @@ import { typography } from '../../theme/typography';
 import { formatRupiah } from '../../lib/formatters';
 import { useAuth } from '../../features/auth/useAuth';
 import { useOrders } from '../../hooks/useOrders';
+import { useReviewedOrderIds } from '../../hooks/useReviews';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RenterApp'>;
 
@@ -37,6 +38,8 @@ export default function RenterOrdersScreen({ navigation }: Props) {
   const [tab, setTab] = useState('Semua');
 
   const { data: orders = [], isLoading, isError, refetch } = useOrders('renter', user?.id);
+  const { data: reviewedOrderIds = [] } = useReviewedOrderIds(user?.id);
+  const reviewedSet = useMemo(() => new Set(reviewedOrderIds), [reviewedOrderIds]);
 
   const data = useMemo(
     () => orders.filter((order) => matchesTab(order.status, tab)),
@@ -119,11 +122,20 @@ export default function RenterOrdersScreen({ navigation }: Props) {
                   onPress={() => navigation.navigate('Inspection', { id: order.id })}
                 />
               ) : order.status === 'Selesai' ? (
-                <PrimaryButton
-                  label="Beri Rating"
-                  variant="secondary"
-                  onPress={() => navigation.navigate('Rating', { id: order.id })}
-                />
+                reviewedSet.has(order.id) ? (
+                  <PrimaryButton
+                    label="Selesai Dinilai"
+                    variant="secondary"
+                    disabled
+                    onPress={() => {}}
+                  />
+                ) : (
+                  <PrimaryButton
+                    label="Beri Rating"
+                    variant="secondary"
+                    onPress={() => navigation.navigate('Rating', { id: order.id })}
+                  />
+                )
               ) : null}
             </Pressable>
           ))}

@@ -29,6 +29,7 @@ type VehicleFormProps = {
     year: string;
     pricePerDay: string;
     transmission: string;
+    vehicleType: 'Mobil' | 'Motor';
   };
   onSaved: () => void;
 };
@@ -43,6 +44,7 @@ function VehicleForm({ userId, vehicleId, initial, onSaved }: VehicleFormProps) 
   const [year, setYear] = useState(initial.year);
   const [pricePerDay, setPricePerDay] = useState(initial.pricePerDay);
   const [transmission, setTransmission] = useState(initial.transmission);
+  const [vehicleType, setVehicleType] = useState<'Mobil' | 'Motor'>(initial.vehicleType);
   const [loading, setLoading] = useState(false);
   const [photos, setPhotos] = useState<Record<string, string>>({});
 
@@ -82,6 +84,7 @@ function VehicleForm({ userId, vehicleId, initial, onSaved }: VehicleFormProps) 
         year: parsedYear,
         price_per_day: parsedPrice,
         transmission,
+        vehicle_type: (vehicleType === 'Motor' ? 'motor' : 'mobil') as 'mobil' | 'motor',
       };
       const savedVehicle = vehicleId
         ? await updateVehicleMutation.mutateAsync({ id: vehicleId, ...payload })
@@ -140,6 +143,13 @@ function VehicleForm({ userId, vehicleId, initial, onSaved }: VehicleFormProps) 
           onChangeText={setPricePerDay}
         />
 
+        <Text style={styles.label}>TIPE KENDARAAN</Text>
+        <SegmentedTabs
+          options={['Mobil', 'Motor']}
+          value={vehicleType}
+          onChange={(v) => setVehicleType(v as 'Mobil' | 'Motor')}
+        />
+
         <Text style={styles.label}>TRANSMISI</Text>
         <SegmentedTabs options={['Matic', 'Manual']} value={transmission} onChange={setTransmission} />
 
@@ -194,6 +204,7 @@ export default function OwnerAddVehicleScreen({ navigation, route }: Props) {
                   year: String(existingVehicle.year),
                   pricePerDay: String(existingVehicle.pricePerDay),
                   transmission: existingVehicle.transmission,
+                  vehicleType: existingVehicle.vehicleType,
                 }
               : {
                   name: '',
@@ -201,6 +212,7 @@ export default function OwnerAddVehicleScreen({ navigation, route }: Props) {
                   year: '',
                   pricePerDay: '',
                   transmission: 'Matic',
+                  vehicleType: 'Mobil',
                 }
           }
           onSaved={() => navigation.goBack()}

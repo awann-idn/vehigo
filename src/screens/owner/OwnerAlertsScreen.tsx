@@ -19,7 +19,7 @@ import {
   useNotifications,
 } from '../../hooks/useNotifications';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'OwnerApp'>;
+type Props = NativeStackScreenProps<RootStackParamList, 'OwnerAlerts'>;
 
 const toneIcon = {
   success: CheckCircle2,

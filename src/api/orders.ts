@@ -30,6 +30,7 @@ function mapDbToOrder(o: DbOrder & { profiles?: { full_name: string; phone: stri
     plate: o.vehicles?.plate || '',
     start: formatDate(o.start_date),
     end: formatDate(o.end_date),
+    startDateRaw: o.start_date,
     days: o.days,
     total: Number(o.total),
     status: statusMap[o.status] || 'Belum Bayar',

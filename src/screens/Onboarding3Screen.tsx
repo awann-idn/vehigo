@@ -28,7 +28,8 @@ export default function Onboarding3Screen({ navigation }: Props) {
       <View style={styles.content}>
         <Text style={styles.title}>
           Transaksi{'\n'}
-          <Text style={styles.titleMuted}>Aman &amp; Terpercaya</Text>
+          <Text style={styles.titleMuted}>Aman </Text>
+          &amp; <Text style={styles.titleMuted}>Terpercaya</Text>
         </Text>
         <Text style={styles.body}>
           Semua transaksi dilindungi oleh sistem keamanan kami. Nikmati penyewaan kendaraan

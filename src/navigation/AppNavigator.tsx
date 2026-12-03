@@ -25,9 +25,11 @@ import OwnerVehicleDetailScreen from '../screens/owner/OwnerVehicleDetailScreen'
 import OwnerAvailabilityScreen from '../screens/owner/OwnerAvailabilityScreen';
 import OwnerAddVehicleScreen from '../screens/owner/OwnerAddVehicleScreen';
 import OwnerChatDetailScreen from '../screens/owner/OwnerChatDetailScreen';
+import OwnerFleetMapScreen from '../screens/owner/OwnerFleetMapScreen';
 
 import SearchResultsScreen from '../screens/renter/SearchResultsScreen';
 import DatePickerScreen from '../screens/renter/DatePickerScreen';
+import RenterMapScreen from '../screens/renter/RenterMapScreen';
 import VehicleDetailScreen from '../screens/renter/VehicleDetailScreen';
 import MitraProfileScreen from '../screens/renter/MitraProfileScreen';
 import ReviewsScreen from '../screens/renter/ReviewsScreen';
@@ -86,10 +88,12 @@ export default function AppNavigator() {
         <Stack.Screen name="OwnerAvailability" component={OwnerAvailabilityScreen} />
         <Stack.Screen name="OwnerAddVehicle" component={OwnerAddVehicleScreen} />
         <Stack.Screen name="OwnerChatDetail" component={OwnerChatDetailScreen} />
+        <Stack.Screen name="OwnerFleetMap" component={OwnerFleetMapScreen} />
 
         <Stack.Screen name="VehicleDetail" component={VehicleDetailScreen} />
         <Stack.Screen name="SearchResults" component={SearchResultsScreen} />
         <Stack.Screen name="DatePicker" component={DatePickerScreen} />
+        <Stack.Screen name="RenterMap" component={RenterMapScreen} />
         <Stack.Screen name="MitraProfile" component={MitraProfileScreen} />
         <Stack.Screen name="Reviews" component={ReviewsScreen} />
         <Stack.Screen name="BookingGateway" component={BookingGatewayScreen} />

@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Check, CheckCheck, Send } from 'lucide-react-native';
+import { AlertTriangle, Check, CheckCheck, Send } from 'lucide-react-native';
 import { RootStackParamList } from '../../navigation/types';
 import { AppHeader } from '../../components/AppHeader';
 import { colors } from '../../theme/colors';
@@ -29,6 +29,7 @@ export default function OwnerChatDetailScreen({ navigation, route }: Props) {
   const { data: thread } = useChatThread(route.params.id, user?.id);
   const sendMessage = useSendMessage();
   const messages = data ?? [];
+  const hasEmergency = messages.some((m) => m.kind === 'emergency');
   const [draft, setDraft] = useState('');
   const scrollViewRef = useRef<any>(null);
 
@@ -59,6 +60,13 @@ export default function OwnerChatDetailScreen({ navigation, route }: Props) {
   return (
     <SafeAreaView style={styles.container}>
       <AppHeader title={thread?.name ?? 'Chat Pelanggan'} onBack={() => navigation.goBack()} />
+
+      {hasEmergency ? (
+        <View style={styles.emergencyBanner}>
+          <AlertTriangle size={16} color={colors.text.white} />
+          <Text style={styles.emergencyBannerText}>MODE CHAT DARURAT AKTIF</Text>
+        </View>
+      ) : null}
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -125,6 +133,23 @@ const styles = StyleSheet.create({
   messages: {
     flex: 1,
     gap: spacing.sm,
+  },
+  emergencyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.danger,
+    borderRadius: 12,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.base,
+  },
+  emergencyBannerText: {
+    ...typography.caption,
+    color: colors.text.white,
+    fontFamily: 'Manrope_800ExtraBold',
+    letterSpacing: 0.5,
   },
   bubble: {
     maxWidth: '82%',

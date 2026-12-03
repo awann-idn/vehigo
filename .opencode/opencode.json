@@ -1,5 +1,88 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "coarena/claude-sonnet-5-5",
+  "provider": {
+    "deepseek": {
+      "npm": "@ai-sdk/deepseek",
+      "name": "DeepSeek",
+      "options": {
+        "baseURL": "https://api.deepseek.com",
+        "apiKey": "{env:DEEPSEEK_API_KEY}"
+      },
+      "models": {
+        "deepseek-chat": {
+          "name": "DeepSeek-V3",
+          "attachment": false,
+          "reasoning": false,
+          "tool_call": true,
+          "limit": {
+            "context": 64000,
+            "output": 8192
+          }
+        },
+        "deepseek-reasoner": {
+          "name": "DeepSeek-R1",
+          "attachment": false,
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 64000,
+            "output": 8192
+          }
+        }
+      }
+    },
+    "coarena": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Coarena",
+      "options": {
+        "baseURL": "https://coarena.ai/api/v1",
+        "apiKey": "{env:COARENA_API_KEY}"
+      },
+      "models": {
+        "deepseek-v4-1-flash-1017": {
+          "name": "DeepSeek V4.1 Flash 1017",
+          "attachment": true,
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          }
+        },
+        "claude-sonnet-5-5": {
+          "name": "Claude Sonnet 5.5",
+          "attachment": true,
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          }
+        },
+        "gpt-6-2-sol": {
+          "name": "GPT-6.2 Sol",
+          "attachment": true,
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          }
+        },
+        "gemini-3-8-flash": {
+          "name": "Gemini 3.8 Flash",
+          "attachment": true,
+          "reasoning": true,
+          "tool_call": true,
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          }
+        }
+      }
+    }
+  },
   "mcp": {
     "figma": {
       "type": "remote",
